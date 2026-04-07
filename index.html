@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LogisticAI — Smart Logistics Optimization</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #080C10;
+  --surface: #0E1420;
+  --surface2: #141C2C;
+  --border: rgba(255,255,255,0.07);
+  --accent: #00E5A0;
+  --accent2: #00BFFF;
+  --accent3: #FF6B35;
+  --warn: #FFB800;
+  --text: #E8EDF5;
+  --muted: #6B7A99;
+  --font-display: 'Space Mono', monospace;
+  --font-body: 'DM Sans', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;}
+
+/* ── GRID NOISE ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,229,160,0.06) 0%, transparent 60%),
+                   radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,191,255,0.05) 0%, transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── NAV ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,12,16,0.85);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;height:60px;
+}
+.logo{font-family:var(--font-display);font-size:14px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;}
+.logo span{color:var(--muted);}
+.nav-links{display:flex;gap:28px;}
+.nav-links a{
+  font-size:13px;color:var(--muted);text-decoration:none;letter-spacing:0.5px;
+  transition:color .2s;cursor:pointer;
+}
+.nav-links a:hover,.nav-links a.active{color:var(--accent);}
+.nav-badge{
+  font-family:var(--font-display);font-size:11px;padding:4px 12px;
+  border:1px solid var(--accent);color:var(--accent);border-radius:2px;
+  letter-spacing:1px;
+}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--accent);
+  display:inline-block;margin-right:6px;animation:pulse 1.8s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(0,229,160,0.4);}50%{opacity:.7;box-shadow:0 0 0 6px rgba(0,229,160,0);}}
+
+/* ── SECTIONS ── */
+section{position:relative;z-index:1;padding:60px 32px;}
+.section-label{
+  font-family:var(--font-display);font-size:11px;letter-spacing:3px;
+  color:var(--accent);text-transform:uppercase;margin-bottom:8px;
+}
+h1{font-size:clamp(32px,5vw,56px);font-weight:700;line-height:1.1;letter-spacing:-1px;}
+h2{font-size:22px;font-weight:500;letter-spacing:-0.3px;margin-bottom:4px;}
+h3{font-size:15px;font-weight:500;margin-bottom:6px;}
+p{color:var(--muted);line-height:1.7;font-size:15px;}
+
+/* ── HERO ── */
+#hero{
+  min-height:90vh;display:flex;flex-direction:column;justify-content:center;
+  max-width:900px;padding-top:100px;
+}
+#hero h1 .line{display:block;}
+#hero h1 .accent{color:var(--accent);}
+.hero-sub{font-size:18px;color:var(--muted);margin:24px 0 40px;max-width:540px;line-height:1.6;}
+.btn-row{display:flex;gap:16px;flex-wrap:wrap;}
+.btn{
+  font-family:var(--font-display);font-size:12px;letter-spacing:1.5px;
+  padding:12px 28px;border:none;cursor:pointer;transition:all .2s;text-transform:uppercase;
+  border-radius:3px;
+}
+.btn-primary{background:var(--accent);color:#000;font-weight:700;}
+.btn-primary:hover{background:#00c987;transform:translateY(-1px);}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── STAT STRIP ── */
+.stat-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--border);border:1px solid var(--border);border-radius:4px;
+  overflow:hidden;margin-top:64px;
+}
+.stat-cell{
+  background:var(--surface);padding:24px 28px;
+}
+.stat-value{
+  font-family:var(--font-display);font-size:32px;color:var(--accent);
+  font-weight:700;letter-spacing:-1px;
+}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px;letter-spacing:0.5px;}
+
+/* ── GRID LAYOUTS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+
+/* ── CARDS ── */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;padding:24px;transition:border-color .2s;
+}
+.card:hover{border-color:rgba(0,229,160,0.2);}
+.card-accent{border-left:2px solid var(--accent);}
+.card-warn{border-left:2px solid var(--warn);}
+.card-danger{border-left:2px solid var(--accent3);}
+.card-info{border-left:2px solid var(--accent2);}
+.tag{
+  font-family:var(--font-display);font-size:10px;letter-spacing:1px;
+  padding:3px 8px;border-radius:2px;display:inline-block;margin-bottom:12px;
+}
+.tag-green{background:rgba(0,229,160,0.1);color:var(--accent);}
+.tag-blue{background:rgba(0,191,255,0.1);color:var(--accent2);}
+.tag-orange{background:rgba(255,107,53,0.1);color:var(--accent3);}
+.tag-warn{background:rgba(255,184,0,0.1);color:var(--warn);}
+
+/* ── DIVIDER ── */
+.divider{border:none;border-top:1px solid var(--border);margin:0 32px;}
+
+/* ── ROUTE MAP ── */
+#map-canvas{
+  width:100%;height:420px;background:var(--surface);
+  border:1px solid var(--border);border-radius:6px;
+  position:relative;overflow:hidden;
+}
+.map-bg{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size:40px 40px;
+}
+.map-node{
+  position:absolute;width:14px;height:14px;border-radius:50%;
+  transform:translate(-50%,-50%);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s;
+}
+.map-node:hover{transform:translate(-50%,-50%) scale(1.4);}
+.map-node.hub{
+  width:20px;height:20px;background:var(--accent);
+  box-shadow:0 0 0 4px rgba(0,229,160,0.2);
+}
+.map-node.depot{background:var(--accent2);box-shadow:0 0 0 3px rgba(0,191,255,0.2);}
+.map-node.delivery{background:var(--warn);box-shadow:0 0 0 3px rgba(255,184,0,0.2);}
+.map-node.alert{background:var(--accent3);animation:pulse 1.5s infinite;}
+.map-label{
+  position:absolute;transform:translateX(-50%);
+  font-family:var(--font-display);font-size:9px;color:var(--muted);
+  white-space:nowrap;top:16px;letter-spacing:0.5px;
+}
+#map-svg{position:absolute;inset:0;width:100%;height:100%;}
+
+/* ── PROGRESS BARS ── */
+.prog-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.prog-label{font-size:13px;min-width:140px;color:var(--muted);}
+.prog-track{flex:1;height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;transition:width 1s ease;}
+.prog-val{font-family:var(--font-display);font-size:12px;min-width:40px;text-align:right;}
+
+/* ── FLEET TABLE ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{
+  font-family:var(--font-display);font-size:10px;letter-spacing:1.5px;
+  color:var(--muted);text-align:left;padding:10px 16px;
+  border-bottom:1px solid var(--border);text-transform:uppercase;
+}
+td{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.04);}
+tr:hover td{background:rgba(255,255,255,0.02);}
+.status-badge{
+  font-family:var(--font-display);font-size:10px;letter-spacing:0.5px;
+  padding:3px 10px;border-radius:2px;
+}
+.s-active{background:rgba(0,229,160,0.1);color:var(--accent);}
+.s-transit{background:rgba(0,191,255,0.1);color:var(--accent2);}
+.s-idle{background:rgba(107,122,153,0.15);color:var(--muted);}
+.s-maint{background:rgba(255,107,53,0.1);color:var(--accent3);}
+
+/* ── KPI CARDS ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:20px;}
+.kpi-num{font-family:var(--font-display);font-size:28px;font-weight:700;letter-spacing:-1px;}
+.kpi-trend{font-size:12px;margin-top:4px;}
+.kpi-trend.up{color:var(--accent);}
+.kpi-trend.down{color:var(--accent3);}
+.kpi-label{font-size:12px;color:var(--muted);margin-top:2px;}
+
+/* ── ALERT FEED ── */
+.alert-item{
+  display:flex;gap:12px;align-items:flex-start;
+  padding:14px 0;border-bottom:1px solid var(--border);
+}
+.alert-icon{
+  width:32px;height:32px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;margin-top:2px;
+}
+.alert-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.alert-title{font-size:14px;font-weight:500;}
+
+/* ── CHART MINI ── */
+.mini-chart{display:flex;align-items:flex-end;gap:3px;height:50px;padding-top:8px;}
+.bar{
+  flex:1;border-radius:2px 2px 0 0;transition:height .5s ease;
+  min-width:4px;cursor:pointer;
+}
+.bar:hover{opacity:0.8;}
+
+/* ── DEMAND FORECAST ── */
+#forecast-canvas{width:100%;height:200px;position:relative;}
+
+/* ── ROUTE OPTIMIZER ── */
+.route-input{
+  background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);font-family:var(--font-body);font-size:14px;
+  padding:10px 14px;border-radius:4px;width:100%;
+  outline:none;transition:border-color .2s;
+}
+.route-input:focus{border-color:var(--accent);}
+.route-result{
+  margin-top:16px;padding:16px;background:var(--surface2);
+  border-radius:4px;border:1px solid rgba(0,229,160,0.15);
+  display:none;
+}
+
+/* ── SCROLL REVEAL ── */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease, transform .6s ease;}
+.reveal.visible{opacity:1;transform:none;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .grid-2,.grid-3,.grid-4,.kpi-grid,.stat-strip{grid-template-columns:1fr;}
+  nav{padding:0 16px;}
+  section{padding:48px 16px;}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Logistic<span>AI</span></div>
+  <div class="nav-links">
+    <a class="active" onclick="scrollTo('#hero')">Overview</a>
+    <a onclick="scrollTo('#dashboard')">Dashboard</a>
+    <a onclick="scrollTo('#routes')">Routes</a>
+    <a onclick="scrollTo('#fleet')">Fleet</a>
+    <a onclick="scrollTo('#forecast')">Forecast</a>
+    <a onclick="scrollTo('#alerts')">Alerts</a>
+  </div>
+  <div class="nav-badge"><span class="pulse-dot"></span>LIVE</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="section-label">AI-Driven Smart Logistics</div>
+  <h1>
+    <span class="line">Optimize every</span>
+    <span class="line accent">mile, package</span>
+    <span class="line">and decision.</span>
+  </h1>
+  <p class="hero-sub">
+    A unified AI platform that orchestrates real-time routing, demand forecasting,
+    warehouse automation and fleet intelligence — so your supply chain never sleeps.
+  </p>
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="document.getElementById('dashboard').scrollIntoView({behavior:'smooth'})">Explore Dashboard</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('routes').scrollIntoView({behavior:'smooth'})">Live Route Map →</button>
+  </div>
+
+  <div class="stat-strip reveal">
+    <div class="stat-cell">
+      <div class="stat-value" id="stat1">0%</div>
+      <div class="stat-label">Cost reduction avg.</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-value" id="stat2">0%</div>
+      <div class="stat-label">On-time delivery rate</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-value" id="stat3">0ms</div>
+      <div class="stat-label">Avg. decision latency</div>
+    </div>
+    <div class="stat-cell">
+      <div class="stat-value" id="stat4">0</div>
+      <div class="stat-label">Routes optimized today</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <div class="section-label">Operations Dashboard</div>
+  <h2 style="margin-bottom:24px;">Real-time KPIs</h2>
+
+  <div class="kpi-grid reveal">
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--accent);" id="kpi-deliveries">1,284</div>
+      <div class="kpi-trend up">↑ 12% vs yesterday</div>
+      <div class="kpi-label">Deliveries completed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--accent2);" id="kpi-vehicles">47</div>
+      <div class="kpi-trend up">↑ 3 more than plan</div>
+      <div class="kpi-label">Vehicles active</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--warn);" id="kpi-pending">38</div>
+      <div class="kpi-trend down">↓ 5 delayed</div>
+      <div class="kpi-label">Orders pending</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num" style="color:var(--accent);" id="kpi-efficiency">94.2%</div>
+      <div class="kpi-trend up">↑ 2.1% this week</div>
+      <div class="kpi-label">Fleet efficiency</div>
+    </div>
+  </div>
+
+  <div class="grid-3 reveal" style="margin-top:0;">
+    <!-- Delivery performance bar chart -->
+    <div class="card" style="grid-column:span 2;">
+      <div class="tag tag-green">PERFORMANCE</div>
+      <h3>Hourly Delivery Volume</h3>
+      <p style="font-size:12px;margin-bottom:16px;">Actual vs AI-optimized plan</p>
+      <canvas id="bar-chart" height="140"></canvas>
+    </div>
+
+    <!-- Optimization breakdown -->
+    <div class="card card-accent">
+      <div class="tag tag-green">AI MODULES</div>
+      <h3>Optimization Load</h3>
+      <p style="font-size:12px;margin-bottom:20px;">Active model utilization</p>
+      <div class="prog-row">
+        <span class="prog-label">Route Engine</span>
+        <div class="prog-track"><div class="prog-fill" id="p1" style="width:0;background:var(--accent);"></div></div>
+        <span class="prog-val" id="pv1">87%</span>
+      </div>
+      <div class="prog-row">
+        <span class="prog-label">Demand Forecast</span>
+        <div class="prog-track"><div class="prog-fill" id="p2" style="width:0;background:var(--accent2);"></div></div>
+        <span class="prog-val" id="pv2">72%</span>
+      </div>
+      <div class="prog-row">
+        <span class="prog-label">Warehouse AI</span>
+        <div class="prog-track"><div class="prog-fill" id="p3" style="width:0;background:var(--warn);"></div></div>
+        <span class="prog-val" id="pv3">91%</span>
+      </div>
+      <div class="prog-row">
+        <span class="prog-label">Pricing Engine</span>
+        <div class="prog-track"><div class="prog-fill" id="p4" style="width:0;background:var(--accent3);"></div></div>
+        <span class="prog-val" id="pv4">54%</span>
+      </div>
+      <div class="prog-row">
+        <span class="prog-label">Maintenance AI</span>
+        <div class="prog-track"><div class="prog-fill" id="p5" style="width:0;background:#a78bfa;"></div></div>
+        <span class="prog-val" id="pv5">65%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ROUTES -->
+<section id="routes">
+  <div class="section-label">Route Optimization</div>
+  <h2 style="margin-bottom:6px;">Live Dispatch Map</h2>
+  <p style="margin-bottom:24px;">AI re-routes vehicles every 90 seconds based on traffic, weather and new orders.</p>
+
+  <div id="map-canvas" class="reveal">
+    <div class="map-bg"></div>
+    <svg id="map-svg"></svg>
+    <!-- Nodes placed by JS -->
+  </div>
+
+  <div class="grid-3 reveal" style="margin-top:16px;">
+    <div class="card card-info">
+      <div class="tag tag-blue">ROUTING</div>
+      <h3>Algorithm</h3>
+      <p style="font-size:13px;">Adaptive VRP with real-time traffic cost updates every 90s. Solves 500+ node problems in &lt;200ms.</p>
+    </div>
+    <div class="card card-accent">
+      <div class="tag tag-green">SAVINGS</div>
+      <h3>Today's Route Savings</h3>
+      <div style="font-family:var(--font-display);font-size:28px;color:var(--accent);margin:8px 0;">342 km</div>
+      <p style="font-size:13px;">vs. baseline static routing. Equivalent to ₹18,400 in fuel savings.</p>
+    </div>
+    <div class="card card-warn">
+      <div class="tag tag-warn">DISRUPTIONS</div>
+      <h3>Active Re-routes</h3>
+      <div style="font-family:var(--font-display);font-size:28px;color:var(--warn);margin:8px 0;">7</div>
+      <p style="font-size:13px;">Vehicles re-routed due to NH-58 congestion and Sector 12 road closure.</p>
+    </div>
+  </div>
+
+  <!-- Route optimizer tool -->
+  <div class="card reveal" style="margin-top:16px;">
+    <div class="tag tag-green">OPTIMIZER TOOL</div>
+    <h3>Try the AI Route Planner</h3>
+    <p style="font-size:13px;margin-bottom:16px;">Enter origin and destination to get an AI-optimized route with cost estimates.</p>
+    <div class="grid-2" style="gap:12px;margin-bottom:12px;">
+      <input class="route-input" id="origin" placeholder="Origin (e.g. Lucknow Warehouse A)" />
+      <input class="route-input" id="dest" placeholder="Destination (e.g. Kanpur Hub)" />
+    </div>
+    <button class="btn btn-primary" onclick="optimizeRoute()">Optimize Route</button>
+    <div class="route-result" id="route-result"></div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- FLEET -->
+<section id="fleet">
+  <div class="section-label">Fleet Intelligence</div>
+  <h2 style="margin-bottom:24px;">Vehicle Overview</h2>
+
+  <div class="card reveal">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vehicle ID</th>
+            <th>Driver</th>
+            <th>Status</th>
+            <th>Location</th>
+            <th>Load %</th>
+            <th>ETA</th>
+            <th>Health Score</th>
+            <th>Fuel %</th>
+          </tr>
+        </thead>
+        <tbody id="fleet-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-4 reveal" style="margin-top:16px;">
+    <div class="card card-accent">
+      <div class="tag tag-green">PREDICTIVE</div>
+      <h3>Maintenance Alerts</h3>
+      <div style="font-family:var(--font-display);font-size:24px;color:var(--accent3);margin:8px 0;">3 vehicles</div>
+      <p style="font-size:12px;">Due for service within 500 km. AI flagged before failure.</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-blue">TELEMATICS</div>
+      <h3>Avg. Speed</h3>
+      <div style="font-family:var(--font-display);font-size:24px;color:var(--accent2);margin:8px 0;" id="avg-speed">48 km/h</div>
+      <p style="font-size:12px;">Real-time fleet average across all active vehicles.</p>
+    </div>
+    <div class="card">
+      <div class="tag tag-warn">UTILIZATION</div>
+      <h3>Avg. Load Factor</h3>
+      <div style="font-family:var(--font-display);font-size:24px;color:var(--warn);margin:8px 0;">78%</div>
+      <p style="font-size:12px;">AI consolidation improved from 61% last week.</p>
+    </div>
+    <div class="card card-info">
+      <div class="tag tag-blue">EMISSIONS</div>
+      <h3>CO₂ Saved Today</h3>
+      <div style="font-family:var(--font-display);font-size:24px;color:var(--accent2);margin:8px 0;">1.4 t</div>
+      <p style="font-size:12px;">Route optimization reducing carbon footprint daily.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- FORECAST -->
+<section id="forecast">
+  <div class="section-label">Demand Forecasting</div>
+  <h2 style="margin-bottom:6px;">AI Demand Prediction — Next 14 Days</h2>
+  <p style="margin-bottom:24px;">LSTM model trained on 3 years of shipment history, seasonality, and external signals.</p>
+
+  <div class="card reveal">
+    <canvas id="forecast-chart" height="200"></canvas>
+  </div>
+
+  <div class="grid-3 reveal" style="margin-top:16px;">
+    <div class="card card-accent">
+      <div class="tag tag-green">FORECAST</div>
+      <h3>Peak Day Predicted</h3>
+      <div style="font-family:var(--font-display);font-size:20px;color:var(--accent);margin:8px 0;">Day 8 (+34%)</div>
+      <p style="font-size:12px;">Weekend surge combined with promotional event. Pre-allocating 12 additional vehicles.</p>
+    </div>
+    <div class="card card-info">
+      <div class="tag tag-blue">MODEL</div>
+      <h3>Forecast Accuracy</h3>
+      <div style="font-family:var(--font-display);font-size:20px;color:var(--accent2);margin:8px 0;">96.3% MAPE</div>
+      <p style="font-size:12px;">Mean Absolute Percentage Error on 30-day rolling validation set.</p>
+    </div>
+    <div class="card card-warn">
+      <div class="tag tag-warn">ACTION</div>
+      <h3>AI Recommendation</h3>
+      <p style="font-size:13px;margin-top:8px;">Pre-position 400 units at Kanpur depot by Day 6. Trigger early purchase orders for SKUs with 4-day lead time.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ALERTS -->
+<section id="alerts">
+  <div class="section-label">Intelligent Alerts</div>
+  <h2 style="margin-bottom:24px;">AI Event Feed</h2>
+
+  <div class="grid-2 reveal">
+    <div class="card">
+      <div id="alert-feed"></div>
+    </div>
+    <div>
+      <div class="card card-accent" style="margin-bottom:16px;">
+        <div class="tag tag-green">AUTOMATION</div>
+        <h3>Actions Taken Today</h3>
+        <div style="margin-top:16px;">
+          <div class="prog-row">
+            <span class="prog-label">Auto re-routes</span>
+            <div class="prog-track"><div class="prog-fill" style="width:70%;background:var(--accent);"></div></div>
+            <span class="prog-val">34</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-label">Auto re-orders</span>
+            <div class="prog-track"><div class="prog-fill" style="width:45%;background:var(--accent2);"></div></div>
+            <span class="prog-val">22</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-label">Price adjustments</span>
+            <div class="prog-track"><div class="prog-fill" style="width:55%;background:var(--warn);"></div></div>
+            <span class="prog-val">18</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-label">Work orders raised</span>
+            <div class="prog-track"><div class="prog-fill" style="width:30%;background:var(--accent3);"></div></div>
+            <span class="prog-val">3</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="tag tag-blue">SYSTEM STATUS</div>
+        <h3>AI Module Health</h3>
+        <div style="margin-top:16px;">
+          <div class="prog-row"><span class="prog-label">Route Engine</span><div class="prog-track"><div class="prog-fill" style="width:100%;background:var(--accent);"></div></div><span class="prog-val" style="color:var(--accent);">OK</span></div>
+          <div class="prog-row"><span class="prog-label">Forecast Model</span><div class="prog-track"><div class="prog-fill" style="width:100%;background:var(--accent);"></div></div><span class="prog-val" style="color:var(--accent);">OK</span></div>
+          <div class="prog-row"><span class="prog-label">Warehouse AI</span><div class="prog-track"><div class="prog-fill" style="width:100%;background:var(--accent);"></div></div><span class="prog-val" style="color:var(--accent);">OK</span></div>
+          <div class="prog-row"><span class="prog-label">Pricing Engine</span><div class="prog-track"><div class="prog-fill" style="width:95%;background:var(--warn);"></div></div><span class="prog-val" style="color:var(--warn);">95%</span></div>
+          <div class="prog-row"><span class="prog-label">Maintenance AI</span><div class="prog-track"><div class="prog-fill" style="width:100%;background:var(--accent);"></div></div><span class="prog-val" style="color:var(--accent);">OK</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+<section style="padding:40px 32px;text-align:center;">
+  <div style="font-family:var(--font-display);font-size:11px;letter-spacing:3px;color:var(--muted);">
+    LOGISTICAI © 2026 — AI-DRIVEN SMART LOGISTICS OPTIMIZATION PLATFORM
+  </div>
+</section>
+
+<script>
+// ── UTILITIES ──
+function scrollTo(id){document.querySelector(id).scrollIntoView({behavior:'smooth'});}
+function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+function lerp(a,b,t){return a+(b-a)*t;}
+
+// ── SCROLL REVEAL ──
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting) e.target.classList.add('visible');});
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+// ── COUNTER ANIMATION ──
+function animateCounter(el, from, to, suffix, duration=1500){
+  let start=null;
+  function step(ts){
+    if(!start) start=ts;
+    const p=Math.min((ts-start)/duration,1);
+    const val=Math.round(lerp(from,to,p));
+    el.textContent=val.toLocaleString()+suffix;
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+setTimeout(()=>{
+  animateCounter(document.getElementById('stat1'),0,27,'%');
+  animateCounter(document.getElementById('stat2'),0,96,'%');
+  animateCounter(document.getElementById('stat3'),0,180,'ms');
+  animateCounter(document.getElementById('stat4'),0,2847,'');
+},500);
+
+// ── PROGRESS BARS ──
+setTimeout(()=>{
+  const bars=[{id:'p1',val:87},{id:'p2',val:72},{id:'p3',val:91},{id:'p4',val:54},{id:'p5',val:65}];
+  bars.forEach(b=>{document.getElementById(b.id).style.width=b.val+'%';});
+},800);
+
+// ── BAR CHART (canvas) ──
+window.addEventListener('load',()=>{
+  const canvas=document.getElementById('bar-chart');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth*2;
+  canvas.height=280;
+  const hours=['06','07','08','09','10','11','12','13','14','15','16','17'];
+  const actual=[12,28,45,62,80,95,110,98,87,74,55,40];
+  const plan=[10,25,48,65,82,90,105,100,90,70,58,42];
+  const W=canvas.width, H=canvas.height, pad=40, bw=30, gap=16;
+  const maxV=120;
+  ctx.clearRect(0,0,W,H);
+  // Grid lines
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=pad+(H-2*pad)*(1-i/4);
+    ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-20,y);ctx.stroke();
+    ctx.fillStyle='rgba(107,122,153,0.6)';ctx.font='18px DM Sans';
+    ctx.fillText(Math.round(maxV*i/4),4,y+6);
+  }
+  const totalW=(bw*2+gap)*hours.length+(gap*2);
+  const startX=(W-totalW)/2+20;
+  hours.forEach((h,i)=>{
+    const x=startX+i*(bw*2+gap*2);
+    const aH=(actual[i]/maxV)*(H-2*pad);
+    const pH=(plan[i]/maxV)*(H-2*pad);
+    // Plan bar (outline)
+    ctx.strokeStyle='rgba(0,191,255,0.5)';ctx.lineWidth=1.5;
+    ctx.strokeRect(x+bw+2,H-pad-pH,bw,pH);
+    // Actual bar
+    const grad=ctx.createLinearGradient(0,H-pad-aH,0,H-pad);
+    grad.addColorStop(0,'rgba(0,229,160,0.9)');
+    grad.addColorStop(1,'rgba(0,229,160,0.2)');
+    ctx.fillStyle=grad;
+    ctx.fillRect(x,H-pad-aH,bw,aH);
+    // Label
+    ctx.fillStyle='rgba(107,122,153,0.8)';ctx.font='18px Space Mono';
+    ctx.fillText(h,x+bw/2-8,H-10);
+  });
+});
+
+// ── ROUTE MAP ──
+const mapCanvas=document.getElementById('map-canvas');
+const mapSvg=document.getElementById('map-svg');
+const nodes=[
+  {id:'hub1',x:50,y:40,type:'hub',label:'Hub A'},
+  {id:'hub2',x:78,y:65,type:'hub',label:'Hub B'},
+  {id:'dep1',x:20,y:55,type:'depot',label:'Depot 1'},
+  {id:'dep2',x:65,y:25,type:'depot',label:'Depot 2'},
+  {id:'dep3',x:85,y:80,type:'depot',label:'Depot 3'},
+  {id:'d1',x:35,y:30,type:'delivery',label:'Stop 1'},
+  {id:'d2',x:42,y:68,type:'delivery',label:'Stop 2'},
+  {id:'d3',x:58,y:50,type:'delivery',label:'Stop 3'},
+  {id:'d4',x:72,y:42,type:'delivery',label:'Stop 4'},
+  {id:'d5',x:30,y:75,type:'delivery',label:'Stop 5'},
+  {id:'alert1',x:55,y:78,type:'alert',label:'Delayed'},
+];
+const routes=[
+  {from:'hub1',to:'d1'},{from:'hub1',to:'dep1'},{from:'hub1',to:'d3'},
+  {from:'hub2',to:'d4'},{from:'hub2',to:'dep3'},{from:'hub2',to:'d2'},
+  {from:'dep2',to:'d4'},{from:'dep2',to:'hub1'},
+  {from:'d2',to:'d5'},{from:'d5',to:'dep1'},
+  {from:'hub1',to:'alert1',alert:true},
+];
+function getPos(id){return nodes.find(n=>n.id===id);}
+mapSvg.setAttribute('viewBox','0 0 100 100');
+// Draw routes
+routes.forEach(r=>{
+  const a=getPos(r.from),b=getPos(r.to);
+  if(!a||!b) return;
+  const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1',a.x);line.setAttribute('y1',a.y);
+  line.setAttribute('x2',b.x);line.setAttribute('y2',b.y);
+  line.setAttribute('stroke',r.alert?'rgba(255,107,53,0.5)':'rgba(0,229,160,0.15)');
+  line.setAttribute('stroke-width','0.3');
+  if(r.alert) line.setAttribute('stroke-dasharray','1 0.5');
+  mapSvg.appendChild(line);
+});
+// Draw nodes
+nodes.forEach(n=>{
+  const el=document.createElement('div');
+  el.className='map-node '+n.type;
+  el.style.left=n.x+'%';el.style.top=n.y+'%';
+  el.title=n.label;
+  const lbl=document.createElement('div');
+  lbl.className='map-label';lbl.textContent=n.label;
+  el.appendChild(lbl);
+  mapCanvas.appendChild(el);
+});
+
+// ── FLEET TABLE ──
+const fleetData=[
+  {id:'TRK-001',driver:'Amit Sharma',status:'active',loc:'Hazratganj',load:82,eta:'14:30',health:96,fuel:68},
+  {id:'TRK-002',driver:'Priya Verma',status:'transit',loc:'Alambagh',load:65,eta:'15:10',health:88,fuel:45},
+  {id:'TRK-003',driver:'Rakesh Kumar',status:'active',loc:'Gomti Nagar',load:91,eta:'13:55',health:99,fuel:72},
+  {id:'TRK-004',driver:'Sneha Singh',status:'idle',loc:'Depot A',load:0,eta:'—',health:100,fuel:100},
+  {id:'TRK-005',driver:'Vijay Tiwari',status:'maint',loc:'Depot B',load:0,eta:'—',health:42,fuel:55},
+  {id:'TRK-006',driver:'Anita Yadav',status:'transit',loc:'Chinhat',load:74,eta:'16:20',health:85,fuel:38},
+  {id:'TRK-007',driver:'Mohit Gupta',status:'active',loc:'Indira Nagar',load:88,eta:'14:45',health:94,fuel:61},
+];
+const statusMap={active:'s-active',transit:'s-transit',idle:'s-idle',maint:'s-maint'};
+const statusLabel={active:'ACTIVE',transit:'IN TRANSIT',idle:'IDLE',maint:'MAINTENANCE'};
+const tbody=document.getElementById('fleet-tbody');
+fleetData.forEach(v=>{
+  const hColor=v.health>=80?'var(--accent)':v.health>=60?'var(--warn)':'var(--accent3)';
+  const fColor=v.fuel>=50?'var(--accent)':v.fuel>=30?'var(--warn)':'var(--accent3)';
+  tbody.innerHTML+=`<tr>
+    <td style="font-family:var(--font-display);font-size:12px;">${v.id}</td>
+    <td>${v.driver}</td>
+    <td><span class="status-badge ${statusMap[v.status]}">${statusLabel[v.status]}</span></td>
+    <td style="color:var(--muted);">${v.loc}</td>
+    <td>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="flex:1;height:4px;background:var(--surface2);border-radius:2px;">
+          <div style="width:${v.load}%;height:100%;background:var(--accent2);border-radius:2px;"></div>
+        </div>
+        <span style="font-size:12px;">${v.load}%</span>
+      </div>
+    </td>
+    <td style="font-family:var(--font-display);font-size:12px;">${v.eta}</td>
+    <td style="font-family:var(--font-display);font-size:13px;color:${hColor};">${v.health}%</td>
+    <td style="font-family:var(--font-display);font-size:13px;color:${fColor};">${v.fuel}%</td>
+  </tr>`;
+});
+
+// ── FORECAST CHART ──
+window.addEventListener('load',()=>{
+  const canvas=document.getElementById('forecast-chart');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth*2;
+  canvas.height=400;
+  const days=Array.from({length:14},(_,i)=>'D'+(i+1));
+  const hist=[120,135,128,142,155,148,160,null,null,null,null,null,null,null];
+  const forecast=[null,null,null,null,null,null,null,165,178,170,195,215,205,188];
+  const upper=[null,null,null,null,null,null,null,172,188,182,210,232,222,205];
+  const lower=[null,null,null,null,null,null,null,158,168,158,180,198,188,171];
+  const W=canvas.width,H=canvas.height,pad=60,maxV=250;
+  ctx.clearRect(0,0,W,H);
+  const xStep=(W-pad*2)/(days.length-1);
+  const yScale=(H-pad*2)/maxV;
+  function xp(i){return pad+i*xStep;}
+  function yp(v){return H-pad-v*yScale;}
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=1;
+  for(let i=0;i<=5;i++){
+    const y=pad+(H-2*pad)*i/5;
+    ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-20,y);ctx.stroke();
+    ctx.fillStyle='rgba(107,122,153,0.7)';ctx.font='20px DM Sans';
+    ctx.fillText(Math.round(maxV*(1-i/5)),4,y+8);
+  }
+  // Confidence band
+  ctx.beginPath();
+  const fStart=7;
+  for(let i=fStart;i<14;i++){ctx.lineTo(xp(i),yp(upper[i]));}
+  for(let i=13;i>=fStart;i--){ctx.lineTo(xp(i),yp(lower[i]));}
+  ctx.closePath();
+  ctx.fillStyle='rgba(0,191,255,0.08)';ctx.fill();
+  // Forecast line
+  ctx.beginPath();ctx.setLineDash([6,3]);
+  for(let i=fStart;i<14;i++){
+    if(i===fStart) ctx.moveTo(xp(i),yp(forecast[i]));
+    else ctx.lineTo(xp(i),yp(forecast[i]));
+  }
+  ctx.strokeStyle='rgba(0,191,255,0.8)';ctx.lineWidth=2;ctx.stroke();
+  ctx.setLineDash([]);
+  // Historical line
+  ctx.beginPath();
+  for(let i=0;i<=fStart;i++){
+    if(i===0) ctx.moveTo(xp(i),yp(hist[i]));
+    else ctx.lineTo(xp(i),yp(hist[i]||forecast[i]));
+  }
+  ctx.strokeStyle='rgba(0,229,160,0.9)';ctx.lineWidth=2.5;ctx.stroke();
+  // Dots
+  for(let i=0;i<7;i++){
+    ctx.beginPath();ctx.arc(xp(i),yp(hist[i]),5,0,Math.PI*2);
+    ctx.fillStyle='var(--accent)';ctx.fill();
+  }
+  // Labels
+  ctx.fillStyle='rgba(107,122,153,0.8)';ctx.font='20px Space Mono';
+  days.forEach((d,i)=>ctx.fillText(d,xp(i)-12,H-10));
+  // Legend
+  ctx.fillStyle='rgba(0,229,160,0.9)';ctx.fillRect(W-300,20,30,4);
+  ctx.fillStyle='rgba(107,122,153,0.8)';ctx.font='20px DM Sans';
+  ctx.fillText('Actual',W-260,28);
+  ctx.fillStyle='rgba(0,191,255,0.8)';ctx.fillRect(W-300,50,30,4);
+  ctx.fillText('Forecast',W-260,58);
+});
+
+// ── ALERTS ──
+const alerts=[
+  {icon:'⚠',color:'rgba(255,184,0,0.15)',iconColor:'var(--warn)',title:'Delivery delay detected — TRK-002',meta:'14:02 · Auto re-route triggered',type:'warn'},
+  {icon:'🔧',color:'rgba(255,107,53,0.1)',iconColor:'var(--accent3)',title:'TRK-005 engine anomaly — maintenance scheduled',meta:'13:48 · Work order auto-raised',type:'danger'},
+  {icon:'📦',color:'rgba(0,229,160,0.1)',iconColor:'var(--accent)',title:'Inventory replenishment triggered — SKU-4421',meta:'13:30 · 400 units ordered from Supplier B',type:'success'},
+  {icon:'🛣',color:'rgba(0,191,255,0.1)',iconColor:'var(--accent2)',title:'NH-58 congestion — 6 vehicles re-routed',meta:'13:15 · Avg ETA impact: −8 min',type:'info'},
+  {icon:'💰',color:'rgba(255,184,0,0.1)',iconColor:'var(--warn)',title:'Dynamic pricing updated — Zone 3 surcharge +12%',meta:'12:55 · Demand spike forecast for evening',type:'warn'},
+  {icon:'✅',color:'rgba(0,229,160,0.1)',iconColor:'var(--accent)',title:'1,200th delivery milestone reached today',meta:'12:40 · Ahead of daily plan by 4%',type:'success'},
+];
+const feed=document.getElementById('alert-feed');
+alerts.forEach(a=>{
+  feed.innerHTML+=`<div class="alert-item">
+    <div class="alert-icon" style="background:${a.color};color:${a.iconColor};">${a.icon}</div>
+    <div>
+      <div class="alert-title">${a.title}</div>
+      <div class="alert-meta">${a.meta}</div>
+    </div>
+  </div>`;
+});
+
+// ── ROUTE OPTIMIZER ──
+function optimizeRoute(){
+  const o=document.getElementById('origin').value||'Lucknow Warehouse A';
+  const d=document.getElementById('dest').value||'Kanpur Hub';
+  const dist=rand(48,180);
+  const time=rand(65,200);
+  const fuel=(dist*0.12).toFixed(1);
+  const cost=Math.round(dist*52);
+  const stops=rand(1,4);
+  const res=document.getElementById('route-result');
+  res.style.display='block';
+  res.innerHTML=`
+    <div style="font-family:var(--font-display);font-size:11px;letter-spacing:2px;color:var(--accent);margin-bottom:12px;">OPTIMIZED ROUTE RESULT</div>
+    <div class="grid-4" style="gap:12px;margin-bottom:12px;">
+      <div><div style="font-family:var(--font-display);font-size:20px;color:var(--accent);">${dist} km</div><div style="font-size:12px;color:var(--muted);">Distance</div></div>
+      <div><div style="font-family:var(--font-display);font-size:20px;color:var(--accent2);">${time} min</div><div style="font-size:12px;color:var(--muted);">Est. time</div></div>
+      <div><div style="font-family:var(--font-display);font-size:20px;color:var(--warn);">${fuel} L</div><div style="font-size:12px;color:var(--muted);">Fuel estimate</div></div>
+      <div><div style="font-family:var(--font-display);font-size:20px;color:var(--accent);">₹${cost.toLocaleString()}</div><div style="font-size:12px;color:var(--muted);">Est. cost</div></div>
+    </div>
+    <div style="font-size:13px;color:var(--muted);">Route: <span style="color:var(--text);">${o}</span> → NH-27 via Unnao Bypass → ${stops} intermediate stop${stops>1?'s':''} → <span style="color:var(--text);">${d}</span></div>
+    <div style="font-size:12px;color:var(--accent);margin-top:8px;">AI suggests: Depart before 16:00 to avoid peak congestion on Kanpur Road.</div>
+  `;
+}
+
+// ── LIVE KPI FLICKER ──
+setInterval(()=>{
+  document.getElementById('kpi-deliveries').textContent=(1280+rand(0,30)).toLocaleString();
+  document.getElementById('kpi-vehicles').textContent=rand(44,52);
+  document.getElementById('kpi-pending').textContent=rand(30,45);
+  document.getElementById('avg-speed').textContent=rand(44,54)+' km/h';
+},4000);
+</script>
+</body>
+</html>
